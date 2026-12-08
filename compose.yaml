@@ -1,0 +1,45 @@
+services:
+  indexer:
+    image: python:3.12-slim
+    working_dir: /srv
+    volumes:
+      - .:/srv
+    environment:
+      PORT: "8101"
+      QUILLFOLD_DB: /srv/var/chunks.sqlite
+      QUILLFOLD_NOTES: /srv/data/notes
+    command: python -m quillfold.services.indexer
+  retriever:
+    image: python:3.12-slim
+    working_dir: /srv
+    volumes:
+      - .:/srv
+    environment:
+      PORT: "8102"
+      QUILLFOLD_DB: /srv/var/chunks.sqlite
+    command: python -m quillfold.services.retriever
+  chat:
+    image: python:3.12-slim
+    working_dir: /srv
+    volumes:
+      - .:/srv
+    environment:
+      PORT: "8103"
+    command: python -m quillfold.services.chat
+  gateway:
+    image: python:3.12-slim
+    working_dir: /srv
+    volumes:
+      - .:/srv
+    environment:
+      PORT: "8100"
+      INDEXER_URL: http://indexer:8101
+      RETRIEVER_URL: http://retriever:8102
+      CHAT_URL: http://chat:8103
+    command: python -m quillfold.services.gateway
+    ports:
+      - "8100:8100"
+    depends_on:
+      - indexer
+      - retriever
+      - chat
